@@ -1,0 +1,101 @@
+name: build
+
+on:
+  push:
+    branches: ["arena/608381c3-slays"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux-check:
+    name: Linux compile check + tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install X11/audio dev headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev \
+            libxext-dev libfreetype6-dev libfontconfig1-dev libasound2-dev
+
+      - name: Configure (engine + plugin)
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSLAYSGEN_BUILD_PLUGIN=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Engine tests
+        run: ./build/slays-tests
+
+      - name: Generate MIDI previews
+        run: |
+          mkdir -p midipreview
+          for s in trendy2k26 dariacore driftphonk brazilphonk jersey hyperpop \
+                   nightcore sigilkore breakcore liquiddnb wave rage ukg; do
+            ./build/slays-cli --style "$s" --root A --scale minor --bars 4 --seed 42 \
+              --out "midipreview/$s.mid"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midi-previews
+          path: midipreview/
+          if-no-files-found: error
+
+  windows-vst3:
+    name: Windows VST3
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DSLAYSGEN_BUILD_PLUGIN=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $src = "build/plugin/SlaysGen_artefacts/Release"
+          if (-not (Test-Path "$src/VST3/SlaysGen.vst3")) { throw "VST3 not found" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -Recurse "$src/VST3/SlaysGen.vst3" dist/
+          if (Test-Path "$src/Standalone/SlaysGen.exe") {
+            Copy-Item "$src/Standalone/SlaysGen.exe" dist/SlaysGen-Standalone.exe
+          }
+          Get-ChildItem -Recurse dist | Select-Object FullName
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlaysGen-Windows-VST3
+          path: dist/
+          if-no-files-found: error
+
+  macos-vst3:
+    name: macOS VST3
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DSLAYSGEN_BUILD_PLUGIN=ON
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Package
+        run: |
+          SRC="build/plugin/SlaysGen_artefacts/Release"
+          ls -R "$SRC" || true
+          test -d "$SRC/VST3/SlaysGen.vst3"
+          mkdir -p dist
+          cp -R "$SRC/VST3/SlaysGen.vst3" dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlaysGen-macOS-VST3
+          path: dist/
+          if-no-files-found: error

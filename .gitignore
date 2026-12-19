@@ -1,0 +1,6 @@
+build/
+build-local/
+dist/
+*.mid
+.venv/
+__pycache__/
