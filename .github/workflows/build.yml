@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   linux-check:
     name: Linux compile check + tests
@@ -99,6 +102,23 @@ jobs:
           }
           Get-ChildItem -Recurse dist | Select-Object FullName
 
+      - name: Push build to build-windows branch
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan build-windows
+          git rm -rf --cached . | Out-Null
+          New-Item -ItemType Directory -Force -Path pkg | Out-Null
+          Copy-Item -Recurse "build/plugin/SlaysGen_artefacts/Release/VST3/SlaysGen.vst3" pkg/
+          if (Test-Path "build/plugin/SlaysGen_artefacts/Release/Standalone/SlaysGen.exe") {
+            Copy-Item "build/plugin/SlaysGen_artefacts/Release/Standalone/SlaysGen.exe" pkg/SlaysGen-Standalone.exe
+          }
+          Set-Content -Path pkg/BUILD_INFO.txt -Value "run $env:GITHUB_RUN_ID commit $env:GITHUB_SHA"
+          git add pkg
+          git commit -q -m "SlaysGen Windows build (run $env:GITHUB_RUN_ID)"
+          git push -f origin HEAD:build-windows
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -142,6 +162,21 @@ jobs:
           test -d "$SRC/VST3/SlaysGen.vst3"
           mkdir -p dist
           cp -R "$SRC/VST3/SlaysGen.vst3" dist/
+
+      - name: Push build to build-macos branch
+        shell: bash
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan build-macos
+          git rm -rf --cached . -q
+          mkdir -p pkg
+          cp -R "build/plugin/SlaysGen_artefacts/Release/VST3/SlaysGen.vst3" pkg/
+          echo "run $GITHUB_RUN_ID commit $GITHUB_SHA" > pkg/BUILD_INFO.txt
+          git add pkg
+          git commit -q -m "SlaysGen macOS build (run $GITHUB_RUN_ID)"
+          git push -f origin HEAD:build-macos
 
       - name: Upload logs
         if: always()
