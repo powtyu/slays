@@ -1,5 +1,7 @@
 #include "PluginProcessor.h"
 
+#include <cmath>
+
 #include "PluginEditor.h"
 
 SlaysGenAudioProcessor::SlaysGenAudioProcessor()
@@ -57,7 +59,7 @@ bool SlaysGenAudioProcessor::exportMidi(const juce::File& file,
   }
   std::string err;
   if (!slays::saveMidi(*pat, file.getFullPathName().toStdString(), &err)) {
-    error = juce::String(err);
+    error = juce::String(err.c_str());
     return false;
   }
   return true;
@@ -221,7 +223,7 @@ void SlaysGenAudioProcessor::getStateInformation(juce::MemoryBlock& destData) {
   xml->setAttribute("scale", state.scale);
   xml->setAttribute("bars", state.bars);
   xml->setAttribute("bpm", state.bpm);
-  xml->setAttribute("seed", static_cast<juce::int64>(state.seed));
+  xml->setAttribute("seed", static_cast<double>(state.seed));
   copyXmlToBinary(*xml, destData);
 }
 

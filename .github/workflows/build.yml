@@ -21,16 +21,27 @@ jobs:
             libxext-dev libfreetype6-dev libfontconfig1-dev libasound2-dev
 
       - name: Configure (engine + plugin)
-        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSLAYSGEN_BUILD_PLUGIN=ON
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSLAYSGEN_BUILD_PLUGIN=ON 2>&1 | tee configure.log
 
       - name: Build
-        run: cmake --build build --parallel
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build --parallel 2>&1 | tee build.log
 
       - name: Engine tests
-        run: ./build/slays-tests
+        shell: bash
+        run: |
+          set -o pipefail
+          ./build/slays-tests 2>&1 | tee tests.log
 
       - name: Generate MIDI previews
+        shell: bash
         run: |
+          set -o pipefail
           mkdir -p midipreview
           for s in trendy2k26 dariacore driftphonk brazilphonk jersey hyperpop \
                    nightcore sigilkore breakcore liquiddnb wave rage ukg; do
@@ -38,7 +49,19 @@ jobs:
               --out "midipreview/$s.mid"
           done
 
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-linux
+          path: |
+            configure.log
+            build.log
+            tests.log
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: midi-previews
           path: midipreview/
@@ -51,10 +74,18 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake -B build -G "Visual Studio 17 2022" -A x64 -DSLAYSGEN_BUILD_PLUGIN=ON
+        shell: pwsh
+        run: |
+          cmake -B build -A x64 -DSLAYSGEN_BUILD_PLUGIN=ON 2>&1 |
+            Tee-Object -FilePath configure-windows.log | Out-Host
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2>&1 |
+            Tee-Object -FilePath build-windows.log | Out-Host
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Package
         shell: pwsh
@@ -68,7 +99,18 @@ jobs:
           }
           Get-ChildItem -Recurse dist | Select-Object FullName
 
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-windows
+          path: |
+            configure-windows.log
+            build-windows.log
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: SlaysGen-Windows-VST3
           path: dist/
@@ -81,12 +123,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DSLAYSGEN_BUILD_PLUGIN=ON
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DSLAYSGEN_BUILD_PLUGIN=ON 2>&1 | tee configure-macos.log
 
       - name: Build
-        run: cmake --build build --config Release --parallel
+        shell: bash
+        run: |
+          set -o pipefail
+          cmake --build build --config Release --parallel 2>&1 | tee build-macos.log
 
       - name: Package
+        shell: bash
         run: |
           SRC="build/plugin/SlaysGen_artefacts/Release"
           ls -R "$SRC" || true
@@ -94,7 +143,18 @@ jobs:
           mkdir -p dist
           cp -R "$SRC/VST3/SlaysGen.vst3" dist/
 
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-macos
+          path: |
+            configure-macos.log
+            build-macos.log
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: SlaysGen-macOS-VST3
           path: dist/

@@ -45,7 +45,7 @@ SlaysSynthVoice::Kind SlaysSynthVoice::kindForNote(int note) {
 }
 
 void SlaysSynthVoice::startNote(int midiNoteNumber, float velocity,
-                                juce::Synthesiser*, int midiChannel) {
+                                juce::SynthesiserSound*, int midiChannel) {
   const bool isDrum = (midiChannel == 10);
   kind = isDrum ? kindForNote(midiNoteNumber) : Kind::Melodic;
   freq = 440.0 * std::pow(2.0, (midiNoteNumber - 69) / 12.0);

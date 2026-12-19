@@ -22,7 +22,8 @@ class SlaysSynthVoice : public juce::SynthesiserVoice {
  public:
   bool canPlaySound(juce::SynthesiserSound* sound) override;
 
-  void startNote(int midiNoteNumber, float velocity, juce::Synthesiser* synth,
+  void startNote(int midiNoteNumber, float velocity,
+                 juce::SynthesiserSound* soundToPlay,
                  int midiChannel) override;
   void stopNote(float velocity, bool allowTailOff) override;
 

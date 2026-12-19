@@ -1,5 +1,8 @@
 #include "PluginEditor.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace {
 
 const juce::Colour kBg(0xFF101014);
@@ -187,12 +190,12 @@ SlaysGenEditor::SlaysGenEditor(SlaysGenAudioProcessor& p)
 
   // --- buttons ---
   genBtn.setColour(juce::TextButton::buttonColourId, kAccent);
-  genBtn.setColour(juce::TextButton::textColourId, juce::Colour(0xFF101014));
+  genBtn.setColour(juce::TextButton::textColourOffId, juce::Colour(0xFF101014));
   genBtn.onClick = [this]() { randomizeSeed(); };
   addAndMakeVisible(genBtn);
 
   exportBtn.setColour(juce::TextButton::buttonColourId, juce::Colour(0xFF26262F));
-  exportBtn.setColour(juce::TextButton::textColourId, juce::Colours::white);
+  exportBtn.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
   exportBtn.onClick = [this]() {
     chooser = std::make_unique<juce::FileChooser>(
         "Сохранить MIDI-файл",
@@ -247,7 +250,7 @@ juce::String SlaysGenEditor::statusText() const {
   auto st = proc.getState();
   int root = juce::jlimit(0, 11, st.root);
   int scale = juce::jlimit(0, slays::scaleCount() - 1, st.scale);
-  return pat->styleLabel + "  ·  " + kRootNames[root] + " " +
+  return juce::String(pat->styleLabel.c_str()) + "  ·  " + kRootNames[root] + " " +
          slays::scaleInfo(static_cast<slays::ScaleType>(scale)).label + "  ·  " +
          juce::String(pat->bars) + " бар(ов)  ·  " +
          juce::String(pat->bpm, 0) + " BPM  ·  " +
